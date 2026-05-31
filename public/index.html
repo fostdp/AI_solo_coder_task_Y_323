@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古代戽斗灌溉模拟</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: #1a1208;
+    color: #e8d5b0;
+    font-family: 'SimSun', 'STSong', serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+}
+.header {
+    text-align: center;
+    padding: 18px 0 10px;
+    background: linear-gradient(180deg, #2c1e0f 0%, transparent 100%);
+}
+.header h1 {
+    font-size: 28px;
+    letter-spacing: 8px;
+    color: #f0c75e;
+    text-shadow: 0 0 12px rgba(240,199,94,0.4);
+}
+.header p { font-size: 13px; color: #a08860; margin-top: 4px; letter-spacing: 2px; }
+.main-container {
+    display: flex;
+    max-width: 1300px;
+    margin: 0 auto;
+    gap: 16px;
+    padding: 10px 16px;
+}
+.canvas-wrap {
+    flex: 1;
+    min-width: 0;
+}
+.canvas-wrap canvas {
+    width: 100%;
+    border-radius: 8px;
+    border: 2px solid #3d2e18;
+    box-shadow: 0 0 20px rgba(240,199,94,0.08);
+}
+.sidebar {
+    width: 310px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.panel {
+    background: linear-gradient(135deg, #2c1e0f 0%, #1f170c 100%);
+    border: 1px solid #3d2e18;
+    border-radius: 8px;
+    padding: 14px;
+}
+.panel-title {
+    font-size: 15px;
+    color: #f0c75e;
+    border-bottom: 1px solid #3d2e18;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    letter-spacing: 3px;
+}
+.control-group { margin-bottom: 12px; }
+.control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 5px;
+    color: #c8a870;
+}
+.control-group label span { color: #f0c75e; font-weight: bold; }
+input[type="range"] {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: #3d2e18;
+    border-radius: 3px;
+    outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    background: #f0c75e;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(240,199,94,0.5);
+}
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.stat-card {
+    background: rgba(61,46,24,0.5);
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+}
+.stat-card .stat-label { font-size: 11px; color: #a08860; margin-bottom: 4px; }
+.stat-card .stat-value { font-size: 20px; color: #f0c75e; font-weight: bold; }
+.stat-card .stat-unit { font-size: 11px; color: #a08860; }
+.btn-row { display: flex; gap: 8px; margin-top: 8px; }
+.btn {
+    flex: 1;
+    padding: 9px 0;
+    border: 1px solid #5a4320;
+    background: linear-gradient(180deg, #3d2e18, #2c1e0f);
+    color: #e8d5b0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    letter-spacing: 2px;
+    transition: all 0.2s;
+}
+.btn:hover { border-color: #f0c75e; color: #f0c75e; }
+.btn.active { background: linear-gradient(180deg, #5a4320, #3d2e18); border-color: #f0c75e; color: #f0c75e; }
+.snapshot-list {
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 12px;
+}
+.snapshot-list::-webkit-scrollbar { width: 4px; }
+.snapshot-list::-webkit-scrollbar-thumb { background: #3d2e18; border-radius: 2px; }
+.snapshot-item {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(61,46,24,0.5);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.snapshot-item .snap-info { color: #c8a870; }
+.snapshot-item .snap-del {
+    color: #8b6040;
+    cursor: pointer;
+    font-size: 11px;
+}
+.snapshot-item .snap-del:hover { color: #f0c75e; }
+.legend {
+    font-size: 11px;
+    color: #8b6040;
+    line-height: 1.6;
+    margin-top: 6px;
+}
+.analysis-section {
+    margin-top: 12px;
+    border-top: 1px solid #3d2e18;
+    padding-top: 12px;
+}
+.tab-buttons {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+.tab-btn {
+    flex: 1;
+    padding: 6px 0;
+    background: #1f170c;
+    border: 1px solid #3d2e18;
+    color: #8b6040;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+    transition: all 0.2s;
+}
+.tab-btn:hover { border-color: #5a4320; color: #c8a870; }
+.tab-btn.active { background: #3d2e18; border-color: #f0c75e; color: #f0c75e; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.chart-container {
+    background: #1a140a;
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+.chart-canvas {
+    width: 100%;
+    height: 120px;
+    background: #141008;
+    border-radius: 3px;
+}
+.tool-compare-item {
+    background: rgba(61,46,24,0.3);
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 6px;
+    border-left: 3px solid #3d2e18;
+}
+.tool-compare-item.top { border-left-color: #f0c75e; }
+.tool-name { color: #f0c75e; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+.tool-meta { font-size: 10px; color: #8b6040; margin-bottom: 6px; }
+.tool-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px; }
+.tool-stats span { color: #a08860; }
+.tool-stats span strong { color: #e8d5b0; }
+.rating-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 10px;
+    margin-left: 6px;
+}
+.rating-badge.excellent { background: #2a4a2a; color: #80c080; }
+.rating-badge.good { background: #4a4020; color: #e0c060; }
+.rating-badge.average { background: #4a3525; color: #c0a080; }
+.rating-badge.easy { background: #2a3a4a; color: #80b0d0; }
+.rating-badge.medium { background: #3a3a2a; color: #c0c080; }
+.rating-badge.heavy { background: #4a2a2a; color: #d08080; }
+.trend-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: #8b6040;
+    margin-top: 6px;
+}
+.trend-legend span::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 3px;
+    margin-right: 4px;
+    vertical-align: middle;
+}
+.legend-water::before { background: #5ab0e0; }
+.legend-eff::before { background: #5a8a40; }
+.legend-labor::before { background: #c0a050; }
+.btn-small {
+    padding: 5px 10px;
+    font-size: 11px;
+    margin-top: 8px;
+}
+.section-title {
+    font-size: 12px;
+    color: #c8a870;
+    margin: 8px 0 6px;
+    letter-spacing: 2px;
+}
+.empty-state {
+    text-align: center;
+    padding: 20px;
+    color: #5a4320;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>古代戽斗灌溉模拟</h1>
+    <p>—— 体验传统农具智慧 ——</p>
+</div>
+<div class="main-container">
+    <div class="canvas-wrap">
+        <canvas id="simCanvas" width="900" height="560"></canvas>
+    </div>
+    <div class="sidebar">
+        <div class="panel">
+            <div class="panel-title">操作参数</div>
+            <div class="control-group">
+                <label>戽斗容量 <span id="capVal">5 升</span></label>
+                <input type="range" id="capacity" min="2" max="15" value="5" step="0.5">
+            </div>
+            <div class="control-group">
+                <label>摆动频率 <span id="freqVal">30 次/分</span></label>
+                <input type="range" id="frequency" min="10" max="60" value="30" step="1">
+            </div>
+            <div class="control-group">
+                <label>摆动角度 <span id="angleVal">70°</span></label>
+                <input type="range" id="swingAngle" min="30" max="110" value="70" step="1">
+            </div>
+            <div class="btn-row">
+                <button class="btn active" id="btnStart">运行</button>
+                <button class="btn" id="btnPause">暂停</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn" id="btnSnapshot">保存快照</button>
+                <button class="btn" id="btnReset">重置累计</button>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">实时数据</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">到田扬水量</div>
+                    <div class="stat-value" id="sWaterLifted">0.0</div>
+                    <div class="stat-unit">升/分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">劳动强度</div>
+                    <div class="stat-value" id="sLaborInt">0.0</div>
+                    <div class="stat-unit">千卡/分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">灌溉效率</div>
+                    <div class="stat-value" id="sEfficiency">0.0</div>
+                    <div class="stat-unit">升/千卡</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">累计扬水</div>
+                    <div class="stat-value" id="sTotalWater">0.0</div>
+                    <div class="stat-unit">升</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">落点效率</div>
+                    <div class="stat-value" id="sLandingEff">0%</div>
+                    <div style="height:4px;background:#3d2e18;border-radius:2px;margin-top:3px;overflow:hidden;">
+                        <div id="landingBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c05040,#c0a050,#5ab0e0);transition:width 0.3s;"></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">角度效率</div>
+                    <div class="stat-value" id="sAngleEff">0%</div>
+                    <div style="height:4px;background:#3d2e18;border-radius:2px;margin-top:3px;overflow:hidden;">
+                        <div id="angleBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c05040,#c0a050,#5a8a40);transition:width 0.3s;"></div>
+                    </div>
+                </div>
+                <div class="stat-card" style="grid-column: span 2;">
+                    <div class="stat-label">人员疲劳度</div>
+                    <div class="stat-value" id="sFatigue">0%</div>
+                    <div style="height:6px;background:#3d2e18;border-radius:3px;margin-top:4px;overflow:hidden;">
+                        <div id="fatigueBar" style="height:100%;width:0%;background:linear-gradient(90deg,#5a8a40,#c0a050,#c05040);transition:width 0.3s;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">灌溉快照</div>
+            <div class="snapshot-list" id="snapshotList">
+                <div style="color:#8b6040;text-align:center;padding:12px;">暂无快照</div>
+            </div>
+            <div class="legend">
+                戽斗（hù dǒu）：两人对拉绳索，利用摆动惯性将低处水舀起抛洒至高处田地，是古代重要的灌溉工具。
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">工效分析</div>
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="curve">角度曲线</button>
+                <button class="tab-btn" data-tab="compare">工具对比</button>
+                <button class="tab-btn" data-tab="trend">效率趋势</button>
+            </div>
+            <div class="tab-content active" id="tab-curve">
+                <div class="section-title">角度-扬水效率曲线</div>
+                <div class="chart-container">
+                    <canvas class="chart-canvas" id="curveChart" width="270" height="120"></canvas>
+                </div>
+                <div class="trend-legend">
+                    <span class="legend-water">扬水量</span>
+                    <span class="legend-eff">角度效率</span>
+                </div>
+                <button class="btn btn-small" id="btnRefreshCurve">刷新曲线</button>
+            </div>
+            <div class="tab-content" id="tab-compare">
+                <div class="section-title">古代灌溉工具对比</div>
+                <div id="toolCompareList">
+                    <div class="empty-state">加载中...</div>
+                </div>
+                <button class="btn btn-small" id="btnRefreshCompare">重新对比</button>
+            </div>
+            <div class="tab-content" id="tab-trend">
+                <div class="section-title">历史效率趋势</div>
+                <div class="chart-container">
+                    <canvas class="chart-canvas" id="trendChart" width="270" height="120"></canvas>
+                </div>
+                <div class="trend-legend">
+                    <span class="legend-water">扬水量</span>
+                    <span class="legend-eff">效率</span>
+                    <span class="legend-labor">劳动强度</span>
+                </div>
+                <button class="btn btn-small" id="btnRefreshTrend">刷新趋势</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="ancient-irrigation-framework.js?v=7"></script>
+<script>
+(function() {
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const sliderCap = document.getElementById('capacity');
+    const sliderFreq = document.getElementById('frequency');
+    const sliderAngle = document.getElementById('swingAngle');
+    const capValEl = document.getElementById('capVal');
+    const freqValEl = document.getElementById('freqVal');
+    const angleValEl = document.getElementById('angleVal');
+
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnSnapshot = document.getElementById('btnSnapshot');
+    const btnReset = document.getElementById('btnReset');
+
+    const sWaterLifted = document.getElementById('sWaterLifted');
+    const sLaborInt = document.getElementById('sLaborInt');
+    const sEfficiency = document.getElementById('sEfficiency');
+    const sTotalWater = document.getElementById('sTotalWater');
+    const sFatigue = document.getElementById('sFatigue');
+    const fatigueBar = document.getElementById('fatigueBar');
+    const sLandingEff = document.getElementById('sLandingEff');
+    const landingBar = document.getElementById('landingBar');
+    const sAngleEff = document.getElementById('sAngleEff');
+    const angleBar = document.getElementById('angleBar');
+    const snapshotListEl = document.getElementById('snapshotList');
+
+    const btnRefreshCurve = document.getElementById('btnRefreshCurve');
+    const btnRefreshCompare = document.getElementById('btnRefreshCompare');
+    const btnRefreshTrend = document.getElementById('btnRefreshTrend');
+    const curveChart = document.getElementById('curveChart');
+    const trendChart = document.getElementById('trendChart');
+    const toolCompareList = document.getElementById('toolCompareList');
+    const ctxCurve = curveChart ? curveChart.getContext('2d') : null;
+    const ctxTrend = trendChart ? trendChart.getContext('2d') : null;
+
+    let curveData = null;
+    let trendData = null;
+    let toolCompareData = null;
+    let errorMessageTimeout = null;
+
+    function apiRequest(url, options) {
+        return fetch(url, options).then(function(response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+            }
+            return response.json();
+        }).catch(function(error) {
+            console.error('API请求失败:', url, error);
+            showErrorMessage('数据加载失败: ' + error.message);
+            throw error;
+        });
+    }
+
+    function showErrorMessage(msg) {
+        var existing = document.querySelector('.error-toast');
+        if (existing) existing.remove();
+        if (errorMessageTimeout) clearTimeout(errorMessageTimeout);
+        var toast = document.createElement('div');
+        toast.className = 'error-toast';
+        toast.textContent = msg;
+        toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#8b3030;color:#fff;padding:10px 15px;border-radius:4px;z-index:9999;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+        document.body.appendChild(toast);
+        errorMessageTimeout = setTimeout(function() {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 3000);
+    }
+
+    function debounce(func, wait) {
+        var timeout = null;
+        return function() {
+            var context = this, args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(function() { func.apply(context, args); }, wait);
+        };
+    }
+
+    function throttle(func, limit) {
+        var inThrottle = false;
+        return function() {
+            var context = this, args = arguments;
+            if (!inThrottle) {
+                func.apply(context, args);
+                inThrottle = true;
+                setTimeout(function() { inThrottle = false; }, limit);
+            }
+        };
+    }
+
+    const hudou = new AncientIrrigationFramework.HudouModel({
+        capacity: 5,
+        baseFrequency: 30,
+        swingAngle: 70
+    });
+
+    let running = true;
+    let waterDroplets = [];
+    let splashParticles = [];
+    let currentPhase = 0;
+
+    const CW = canvas.width;
+    const CH = canvas.height;
+
+    const WATER_LEVEL = CH * 0.62;
+    const BANK_LEFT_X = CW * 0.15;
+    const BANK_RIGHT_X = CW * 0.85;
+    const BANK_TOP = CH * 0.32;
+    const PIVOT_X = CW * 0.5;
+    const PIVOT_Y = CH * 0.15;
+    const ROPE_LEN = 220;
+
+    function updateUI() {
+        const params = hudou.getParams();
+        const phys = hudou.calculate();
+        const state = hudou.getState();
+
+        capValEl.textContent = params.capacity + ' 升';
+        freqValEl.textContent = params.baseFrequency + ' → ' + phys.actualFreq + ' 次/分';
+        angleValEl.textContent = params.swingAngle + '° (效' + Math.round(phys.angleEfficiency * 100) + '%)';
+        sWaterLifted.textContent = phys.waterLifted;
+        sLaborInt.textContent = phys.laborIntensity;
+        sEfficiency.textContent = phys.efficiency;
+        sTotalWater.textContent = state.totalWater;
+        const fatiguePct = Math.round(state.fatigueLevel * 100);
+        sFatigue.textContent = fatiguePct + '%';
+        fatigueBar.style.width = fatiguePct + '%';
+        const landingPct = Math.round(phys.landingEfficiency * 100);
+        sLandingEff.textContent = landingPct + '%';
+        landingBar.style.width = landingPct + '%';
+        const anglePct = Math.round(phys.angleEfficiency * 100);
+        sAngleEff.textContent = anglePct + '%';
+        angleBar.style.width = anglePct + '%';
+    }
+
+    sliderCap.addEventListener('input', function() {
+        hudou.setParams({ capacity: parseFloat(this.value) });
+        updateUI();
+        syncParamsToServer();
+    });
+    sliderFreq.addEventListener('input', function() {
+        hudou.setParams({ baseFrequency: parseFloat(this.value) });
+        hudou.reduceFatigue(0.1);
+        updateUI();
+        syncParamsToServer();
+    });
+    sliderAngle.addEventListener('input', function() {
+        hudou.setParams({ swingAngle: parseFloat(this.value) });
+        updateUI();
+        syncParamsToServer();
+    });
+
+    btnStart.addEventListener('click', function() {
+        running = true;
+        btnStart.classList.add('active');
+        btnPause.classList.remove('active');
+    });
+    btnPause.addEventListener('click', function() {
+        running = false;
+        btnPause.classList.add('active');
+        btnStart.classList.remove('active');
+    });
+    btnSnapshot.addEventListener('click', saveSnapshot);
+    btnReset.addEventListener('click', function() {
+        hudou.reset();
+        updateUI();
+    });
+
+    const syncParamsToServer = debounce(function() {
+        const params = hudou.getParams();
+        apiRequest('/api/parameters', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                capacity: params.capacity,
+                frequency: params.baseFrequency,
+                swing_angle: params.swingAngle
+            })
+        }).catch(function() {});
+    }, 500);
+
+    function saveSnapshot() {
+        const data = hudou.getSnapshotData();
+        apiRequest('/api/snapshots', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(function() {
+            loadSnapshots();
+            loadEfficiencyTrend();
+            showSuccessMessage('快照已保存');
+        }).catch(function() {});
+    }
+
+    function showSuccessMessage(msg) {
+        var existing = document.querySelector('.success-toast');
+        if (existing) existing.remove();
+        var toast = document.createElement('div');
+        toast.className = 'success-toast';
+        toast.textContent = msg;
+        toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#3a7040;color:#fff;padding:10px 15px;border-radius:4px;z-index:9999;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
+        document.body.appendChild(toast);
+        setTimeout(function() {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 2000);
+    }
+
+    function deleteSnapshot(id) {
+        apiRequest('/api/snapshots/' + id, { method: 'DELETE' }).then(function() {
+            loadSnapshots();
+            loadEfficiencyTrend();
+        }).catch(function() {});
+    }
+
+    function loadSnapshots() {
+        apiRequest('/api/snapshots?limit=20').then(function(rows) {
+            if (!rows.length) {
+                snapshotListEl.innerHTML = '<div style="color:#8b6040;text-align:center;padding:12px;">暂无快照</div>';
+                return;
+            }
+            snapshotListEl.innerHTML = rows.map(function(r) {
+                var totalWaterStr = r.total_water ? ' 累计' + r.total_water + 'L' : '';
+                var angleStr = r.angle_efficiency ? ' 角效' + Math.round(r.angle_efficiency * 100) + '%' : '';
+                var landingStr = r.landing_efficiency ? ' 落效' + Math.round(r.landing_efficiency * 100) + '%' : '';
+                return '<div class="snapshot-item">' +
+                    '<span class="snap-info">容量' + r.capacity + 'L 频率' + r.frequency + '次/分 扬水' + r.water_lifted + 'L/分' + totalWaterStr + angleStr + landingStr + '</span>' +
+                    '<span class="snap-del" data-id="' + r.id + '">删除</span>' +
+                    '</div>';
+            }).join('');
+            snapshotListEl.querySelectorAll('.snap-del').forEach(function(el) {
+                el.addEventListener('click', function() {
+                    deleteSnapshot(parseInt(this.getAttribute('data-id')));
+                });
+            });
+        }).catch(function() {});
+    }
+
+    function loadLatestParams() {
+        apiRequest('/api/parameters/latest').then(function(data) {
+            if (data) {
+                hudou.setParams({
+                    capacity: data.capacity,
+                    baseFrequency: data.frequency,
+                    swingAngle: data.swing_angle
+                });
+                sliderCap.value = data.capacity;
+                sliderFreq.value = data.frequency;
+                sliderAngle.value = data.swing_angle;
+                updateUI();
+            }
+        }).catch(function() {});
+    }
+
+    function initTabs() {
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        tabBtns.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const tab = this.getAttribute('data-tab');
+                tabBtns.forEach(function(b) { b.classList.remove('active'); });
+                document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+                this.classList.add('active');
+                document.getElementById('tab-' + tab).classList.add('active');
+                if (tab === 'curve' && !curveData) loadEfficiencyCurve();
+                if (tab === 'compare' && !toolCompareData) loadToolComparison();
+                if (tab === 'trend' && !trendData) loadEfficiencyTrend();
+            });
+        });
+    }
+
+    function drawEfficiencyCurve(ctx, data) {
+        if (!ctx || !data || !data.data || data.data.length === 0) return;
+        const w = ctx.canvas.width;
+        const h = ctx.canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padding = { left: 30, right: 10, top: 15, bottom: 20 };
+        const chartW = w - padding.left - padding.right;
+        const chartH = h - padding.top - padding.bottom;
+
+        const items = data.data;
+        const maxWater = Math.max.apply(null, items.map(function(d) { return d.waterLifted; })) * 1.1;
+        const minWater = 0;
+
+        ctx.strokeStyle = 'rgba(61,46,24,0.8)';
+        ctx.lineWidth = 1;
+        for (var i = 0; i <= 4; i++) {
+            const y = padding.top + (chartH / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(w - padding.right, y);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#5ab0e0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        items.forEach(function(item, i) {
+            const x = padding.left + (i / (items.length - 1)) * chartW;
+            const y = padding.top + chartH - ((item.waterLifted - minWater) / (maxWater - minWater)) * chartH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = '#5a8a40';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 2]);
+        ctx.beginPath();
+        items.forEach(function(item, i) {
+            const x = padding.left + (i / (items.length - 1)) * chartW;
+            const y = padding.top + chartH - item.angleEfficiency * chartH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const params = hudou.getParams();
+        const currentAngle = params.swingAngle;
+        const closestIdx = items.reduce(function(closest, item, i) {
+            return Math.abs(item.angle - currentAngle) < Math.abs(items[closest].angle - currentAngle) ? i : closest;
+        }, 0);
+        const closestItem = items[closestIdx];
+        const markX = padding.left + (closestIdx / (items.length - 1)) * chartW;
+        ctx.strokeStyle = '#f0c75e';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(markX, padding.top);
+        ctx.lineTo(markX, h - padding.bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#f0c75e';
+        ctx.beginPath();
+        const markY = padding.top + chartH - ((closestItem.waterLifted - minWater) / (maxWater - minWater)) * chartH;
+        ctx.arc(markX, markY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#8b6040';
+        ctx.font = '9px SimSun, serif';
+        ctx.fillText('30°', padding.left - 5, h - 5);
+        ctx.fillText('110°', w - padding.right - 15, h - 5);
+        ctx.fillText(Math.round(maxWater), 2, padding.top + 5);
+        ctx.fillText('0', 10, h - padding.bottom);
+    }
+
+    function drawTrendChart(ctx, data) {
+        if (!ctx || !data || !data.rawData || data.rawData.length === 0) return;
+        const w = ctx.canvas.width;
+        const h = ctx.canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padding = { left: 30, right: 10, top: 15, bottom: 20 };
+        const chartW = w - padding.left - padding.right;
+        const chartH = h - padding.top - padding.bottom;
+        const items = data.rawData;
+
+        ctx.strokeStyle = 'rgba(61,46,24,0.8)';
+        ctx.lineWidth = 1;
+        for (var i = 0; i <= 4; i++) {
+            const y = padding.top + (chartH / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(w - padding.right, y);
+            ctx.stroke();
+        }
+
+        function drawLine(values, color, lineWidth, normalizeFunc) {
+            const maxVal = Math.max.apply(null, values) * 1.1 || 1;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth || 2;
+            ctx.beginPath();
+            values.forEach(function(v, i) {
+                const x = padding.left + (i / (values.length - 1)) * chartW;
+                const y = padding.top + chartH - (normalizeFunc ? normalizeFunc(v, maxVal) : v / maxVal) * chartH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+        }
+
+        drawLine(items.map(function(r) { return r.water_lifted || 0; }), '#5ab0e0', 2);
+        drawLine(items.map(function(r) { return (r.efficiency || 0) * 100; }), '#5a8a40', 1.5);
+        drawLine(items.map(function(r) { return (r.labor_intensity || 0) / 5; }), '#c0a050', 1.5);
+
+        ctx.fillStyle = '#8b6040';
+        ctx.font = '9px SimSun, serif';
+        ctx.fillText('N=1', padding.left - 5, h - 5);
+        ctx.fillText('N=' + items.length, w - padding.right - 20, h - 5);
+    }
+
+    function loadEfficiencyCurve() {
+        const params = hudou.getParams();
+        apiRequest('/api/efficiency/curve?capacity=' + params.capacity + '&frequency=' + params.baseFrequency + '&minAngle=30&maxAngle=110&steps=30')
+            .then(function(data) {
+                curveData = data;
+                drawEfficiencyCurve(ctxCurve, data);
+            }).catch(function() {});
+    }
+
+    function loadToolComparison() {
+        const params = hudou.getParams();
+        apiRequest('/api/tools/compare?capacity=' + params.capacity + '&frequency=' + params.baseFrequency + '&angle=' + params.swingAngle)
+            .then(function(data) {
+                toolCompareData = data;
+                renderToolComparison(data);
+            }).catch(function() {});
+    }
+
+    function renderToolComparison(tools) {
+        if (!tools || tools.length === 0) {
+            toolCompareList.innerHTML = '<div class="empty-state">暂无对比数据</div>';
+            return;
+        }
+        toolCompareList.innerHTML = tools.map(function(tool, idx) {
+            var effClass = tool.efficiencyRating === '优秀' ? 'excellent' : tool.efficiencyRating === '良好' ? 'good' : 'average';
+            var laborClass = tool.laborRating === '轻松' ? 'easy' : tool.laborRating === '中等' ? 'medium' : 'heavy';
+            return '<div class="tool-compare-item ' + (idx === 0 ? 'top' : '') + '">' +
+                '<div class="tool-name">' +
+                    (idx + 1) + '. ' + tool.tool_name +
+                    '<span class="rating-badge ' + effClass + '">' + tool.efficiencyRating + '</span>' +
+                    '<span class="rating-badge ' + laborClass + '">' + tool.laborRating + '</span>' +
+                '</div>' +
+                '<div class="tool-meta">' + (tool.description || '') + ' | ' + (tool.historical_period || '') + ' | 需要' + tool.operators + '人</div>' +
+                '<div class="tool-stats">' +
+                    '<span>扬水量: <strong>' + tool.waterLifted + '</strong>L/分</span>' +
+                    '<span>效率: <strong>' + tool.efficiency + '</strong>L/千卡</span>' +
+                    '<span>容量: <strong>' + tool.adjustedCapacity + '</strong>L</span>' +
+                    '<span>劳动强度: <strong>' + tool.laborIntensity + '</strong>千卡/分</span>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    function loadEfficiencyTrend() {
+        apiRequest('/api/efficiency/trend?limit=30').then(function(data) {
+            trendData = data;
+            if (data.rawData && data.rawData.length > 0) {
+                drawTrendChart(ctxTrend, data);
+            } else {
+                if (ctxTrend) {
+                    ctxTrend.clearRect(0, 0, ctxTrend.canvas.width, ctxTrend.canvas.height);
+                    ctxTrend.fillStyle = '#5a4320';
+                    ctxTrend.font = '12px SimSun, serif';
+                    ctxTrend.textAlign = 'center';
+                    ctxTrend.fillText('暂无历史数据', ctxTrend.canvas.width / 2, ctxTrend.canvas.height / 2);
+                    ctxTrend.textAlign = 'left';
+                }
+            }
+        }).catch(function() {});
+    }
+
+    function getHudouPos(t) {
+        const params = hudou.getParams();
+        const phys = hudou.calculate();
+        const angleRad = params.swingAngle * Math.PI / 180;
+        const period = phys.period;
+        const phase = (t % period) / period;
+        const swingAngle = Math.sin(phase * 2 * Math.PI) * angleRad / 2;
+        const bx = PIVOT_X + Math.sin(swingAngle) * ROPE_LEN;
+        const by = PIVOT_Y + Math.cos(swingAngle) * ROPE_LEN;
+        const scoopPhase = phase;
+        let waterFill = 0;
+        if (scoopPhase > 0.2 && scoopPhase < 0.55) {
+            waterFill = Math.sin((scoopPhase - 0.2) / 0.35 * Math.PI);
+        } else if (scoopPhase >= 0.55 && scoopPhase < 0.85) {
+            waterFill = Math.max(0, 1 - (scoopPhase - 0.55) / 0.3);
+        }
+        return {
+            x: bx,
+            y: by,
+            angle: swingAngle,
+            phase: phase,
+            waterFill: waterFill,
+            isSplashing: scoopPhase > 0.7 && scoopPhase < 0.9 && waterFill > 0.1,
+            isScoping: scoopPhase > 0.2 && scoopPhase < 0.55,
+            isLifting: scoopPhase > 0.5 && scoopPhase < 0.8
+        };
+    }
+
+    function drawSky() {
+        const grad = ctx.createLinearGradient(0, 0, 0, CH * 0.5);
+        grad.addColorStop(0, '#1a2030');
+        grad.addColorStop(0.5, '#2a3040');
+        grad.addColorStop(1, '#3a4555');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, CW, CH * 0.5);
+
+        ctx.fillStyle = '#e8e0c0';
+        ctx.beginPath();
+        ctx.arc(CW * 0.82, CH * 0.1, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1a2030';
+        ctx.beginPath();
+        ctx.arc(CW * 0.82 + 10, CH * 0.1 - 5, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawStars();
+    }
+
+    let stars = [];
+    function initStars() {
+        for (let i = 0; i < 60; i++) {
+            stars.push({
+                x: Math.random() * CW,
+                y: Math.random() * CH * 0.35,
+                r: Math.random() * 1.2 + 0.3,
+                a: Math.random() * 0.5 + 0.3
+            });
+        }
+    }
+    initStars();
+
+    function drawStars() {
+        const state = hudou.getState();
+        stars.forEach(function(s) {
+            const flicker = 0.5 + 0.5 * Math.sin(state.simTime * 2 + s.x);
+            ctx.globalAlpha = s.a * flicker;
+            ctx.fillStyle = '#ffe8a0';
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    function drawMountains() {
+        ctx.fillStyle = '#1a2520';
+        ctx.beginPath();
+        ctx.moveTo(0, CH * 0.45);
+        ctx.quadraticCurveTo(CW * 0.15, CH * 0.28, CW * 0.3, CH * 0.38);
+        ctx.quadraticCurveTo(CW * 0.45, CH * 0.25, CW * 0.6, CH * 0.35);
+        ctx.quadraticCurveTo(CW * 0.75, CH * 0.22, CW, CH * 0.4);
+        ctx.lineTo(CW, CH * 0.5);
+        ctx.lineTo(0, CH * 0.5);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawWater() {
+        const state = hudou.getState();
+        const grad = ctx.createLinearGradient(0, WATER_LEVEL, 0, CH);
+        grad.addColorStop(0, '#1a3a4a');
+        grad.addColorStop(0.3, '#153040');
+        grad.addColorStop(1, '#0a1a25');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, WATER_LEVEL);
+        for (let x = 0; x <= CW; x += 4) {
+            const wave = Math.sin(x * 0.02 + state.simTime * 1.5) * 3 +
+                         Math.sin(x * 0.035 + state.simTime * 2.2) * 2;
+            ctx.lineTo(x, WATER_LEVEL + wave);
+        }
+        ctx.lineTo(CW, CH);
+        ctx.lineTo(0, CH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(100,180,220,0.15)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+            ctx.beginPath();
+            const yOff = WATER_LEVEL + 15 + i * 18;
+            for (let x = 0; x <= CW; x += 4) {
+                const wave = Math.sin(x * 0.025 + state.simTime * 1.2 + i) * 2;
+                if (x === 0) ctx.moveTo(x, yOff + wave);
+                else ctx.lineTo(x, yOff + wave);
+            }
+            ctx.stroke();
+        }
+    }
+
+    function drawBank() {
+        ctx.fillStyle = '#2a1f10';
+        ctx.beginPath();
+        ctx.moveTo(0, BANK_TOP + 30);
+        ctx.quadraticCurveTo(BANK_LEFT_X * 0.5, BANK_TOP - 20, BANK_LEFT_X, BANK_TOP);
+        ctx.lineTo(BANK_LEFT_X, WATER_LEVEL);
+        ctx.lineTo(0, WATER_LEVEL);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#3a2f18';
+        ctx.beginPath();
+        ctx.moveTo(CW, BANK_TOP + 30);
+        ctx.quadraticCurveTo(CW - (CW - BANK_RIGHT_X) * 0.5, BANK_TOP - 20, BANK_RIGHT_X, BANK_TOP);
+        ctx.lineTo(BANK_RIGHT_X, WATER_LEVEL);
+        ctx.lineTo(CW, WATER_LEVEL);
+        ctx.closePath();
+        ctx.fill();
+
+        drawField();
+    }
+
+    function drawField() {
+        ctx.fillStyle = '#2a4020';
+        ctx.beginPath();
+        ctx.moveTo(BANK_LEFT_X, BANK_TOP);
+        ctx.lineTo(BANK_RIGHT_X, BANK_TOP);
+        ctx.lineTo(BANK_RIGHT_X, BANK_TOP + 40);
+        ctx.quadraticCurveTo(PIVOT_X, BANK_TOP + 55, BANK_LEFT_X, BANK_TOP + 40);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(80,120,60,0.4)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+            const y = BANK_TOP + 8 + i * 7;
+            ctx.beginPath();
+            ctx.moveTo(BANK_LEFT_X + 20, y);
+            ctx.lineTo(BANK_RIGHT_X - 20, y);
+            ctx.stroke();
+        }
+    }
+
+    function drawPerson(x, y, facing, armAngle, isWorking) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (facing < 0) ctx.scale(-1, 1);
+
+        const skinColor = '#c8a070';
+        const clothColor = '#4a6040';
+        const pantsColor = '#3a3020';
+        const bodyBend = isWorking ? Math.sin(armAngle * 2) * 5 : 0;
+        const kneeBend = isWorking ? Math.abs(Math.sin(armAngle * 2)) * 5 : 0;
+
+        ctx.fillStyle = pantsColor;
+        ctx.fillRect(-6, 10 + kneeBend, 5, 28 - kneeBend);
+        ctx.fillRect(1, 10 + kneeBend, 5, 28 - kneeBend);
+
+        ctx.fillStyle = '#3a3020';
+        ctx.beginPath();
+        ctx.ellipse(-3, 40, 4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(3, 40, 4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.rotate(bodyBend * Math.PI / 180);
+        ctx.fillStyle = clothColor;
+        ctx.beginPath();
+        ctx.moveTo(-10, -5);
+        ctx.lineTo(10, -5);
+        ctx.lineTo(8, 14);
+        ctx.lineTo(-8, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#3a4030';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-7, 0);
+        ctx.lineTo(-7, 12);
+        ctx.moveTo(7, 0);
+        ctx.lineTo(7, 12);
+        ctx.stroke();
+
+        ctx.fillStyle = '#c09050';
+        ctx.beginPath();
+        ctx.arc(0, -2, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = skinColor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+
+        const pullHandX = -7 + Math.cos(armAngle) * 22;
+        const pullHandY = 2 + Math.sin(armAngle) * 22;
+        const backHandX = 7 + Math.cos(armAngle * 0.7 - 0.3) * 18;
+        const backHandY = 2 + Math.sin(armAngle * 0.7 - 0.3) * 18;
+
+        ctx.beginPath();
+        ctx.moveTo(-7, 2);
+        ctx.lineTo(pullHandX, pullHandY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(7, 2);
+        ctx.lineTo(backHandX, backHandY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#b89060';
+        ctx.beginPath();
+        ctx.arc(pullHandX, pullHandY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(backHandX, backHandY, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(0, bodyBend * 0.5);
+        ctx.fillStyle = skinColor;
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 7, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2a1f10';
+        ctx.beginPath();
+        ctx.ellipse(0, -15, 8, 5, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2a1f10';
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.quadraticCurveTo(6, -20, 5, -25);
+        ctx.quadraticCurveTo(0, -22, -5, -25);
+        ctx.quadraticCurveTo(-6, -20, 0, -18);
+        ctx.fill();
+
+        ctx.fillStyle = '#2a1f10';
+        ctx.beginPath();
+        ctx.arc(-2, -10, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(2, -10, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#8a7050';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, -7, 2, 0, Math.PI, false);
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+    }
+
+    function drawHudou(pos) {
+        const params = hudou.getParams();
+        const { x, y, angle, waterFill, phase, isScoping, isLifting } = pos;
+
+        const ropeSag = 6 + Math.abs(Math.sin(phase * 2 * Math.PI)) * 4;
+        const ropeTension = 0.7 + 0.3 * Math.abs(Math.sin(phase * 2 * Math.PI + Math.PI / 2));
+
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+
+        ctx.strokeStyle = isLifting ? '#a08050' : '#7a6040';
+        ctx.beginPath();
+        ctx.moveTo(PIVOT_X - 30, PIVOT_Y);
+        const leftMidX = (PIVOT_X - 30 + x - 18) / 2;
+        const leftMidY = (PIVOT_Y + y - 5) / 2 + ropeSag * ropeTension;
+        ctx.quadraticCurveTo(leftMidX, leftMidY, x - 18, y - 5);
+        ctx.stroke();
+
+        ctx.strokeStyle = isScoping ? '#a08050' : '#7a6040';
+        ctx.beginPath();
+        ctx.moveTo(PIVOT_X + 30, PIVOT_Y);
+        const rightMidX = (PIVOT_X + 30 + x + 18) / 2;
+        const rightMidY = (PIVOT_Y + y - 5) / 2 + ropeSag * ropeTension;
+        ctx.quadraticCurveTo(rightMidX, rightMidY, x + 18, y - 5);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle * 0.3);
+
+        const bw = 36 + params.capacity * 2;
+        const bh = 20 + params.capacity;
+
+        ctx.fillStyle = '#6a5030';
+        ctx.beginPath();
+        ctx.moveTo(-bw / 2, 0);
+        ctx.lineTo(-bw / 2 + 5, bh);
+        ctx.lineTo(bw / 2 - 5, bh);
+        ctx.lineTo(bw / 2, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#8a7050';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#5a4020';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 2; i++) {
+            const yy = bh * i / 3;
+            const shrink = (i / 3) * 5;
+            ctx.beginPath();
+            ctx.moveTo(-bw / 2 + shrink, yy);
+            ctx.lineTo(bw / 2 - shrink, yy);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = '#8a6a40';
+        ctx.beginPath();
+        ctx.arc(-18, 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(18, 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (waterFill > 0.01) {
+            const wh = bh * waterFill * 0.8;
+            const wShrink = (1 - waterFill * 0.8) * 5 * (1 - waterFill * 0.8 / bh * 3);
+            const waterGrad = ctx.createLinearGradient(0, bh - wh, 0, bh);
+            waterGrad.addColorStop(0, 'rgba(80,160,220,' + (0.3 + waterFill * 0.3) + ')');
+            waterGrad.addColorStop(1, 'rgba(30,90,140,' + (0.6 + waterFill * 0.3) + ')');
+            ctx.fillStyle = waterGrad;
+            ctx.beginPath();
+            ctx.moveTo(-bw / 2 + 2 + wShrink, bh - wh);
+            ctx.lineTo(-bw / 2 + 5, bh - 2);
+            ctx.lineTo(bw / 2 - 5, bh - 2);
+            ctx.lineTo(bw / 2 - 2 - wShrink, bh - wh);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(200,230,255,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(0, bh - wh + 3, bw / 3, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+
+        if (pos.isSplashing) {
+            spawnDroplets(x, y, angle);
+        }
+    }
+
+    function spawnDroplets(bx, by, angle) {
+        const params = hudou.getParams();
+        const count = Math.floor(params.capacity * 1.5);
+        for (let i = 0; i < count; i++) {
+            const speed = 2 + Math.random() * 4;
+            const dir = angle > 0 ? -1 : 1;
+            waterDroplets.push({
+                x: bx + (Math.random() - 0.5) * 20,
+                y: by - 5,
+                vx: dir * (1 + Math.random() * speed) + (Math.random() - 0.5) * 2,
+                vy: -(3 + Math.random() * 5),
+                life: 1.0,
+                size: 1.5 + Math.random() * 2.5,
+                gravity: 0.15
+            });
+        }
+        for (let i = 0; i < 5; i++) {
+            splashParticles.push({
+                x: bx + (Math.random() - 0.5) * 10,
+                y: WATER_LEVEL,
+                vx: (Math.random() - 0.5) * 3,
+                vy: -(1 + Math.random() * 2),
+                life: 1.0,
+                size: 1 + Math.random() * 1.5
+            });
+        }
+    }
+
+    function updateParticles(dt) {
+        waterDroplets = waterDroplets.filter(function(d) {
+            d.x += d.vx;
+            d.y += d.vy;
+            d.vy += d.gravity;
+            d.life -= 0.018;
+            return d.life > 0 && d.y < CH;
+        });
+        splashParticles = splashParticles.filter(function(p) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.08;
+            p.life -= 0.04;
+            return p.life > 0;
+        });
+    }
+
+    function drawParticles() {
+        waterDroplets.forEach(function(d) {
+            ctx.globalAlpha = d.life * 0.7;
+            ctx.fillStyle = '#5ab0e0';
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        splashParticles.forEach(function(p) {
+            ctx.globalAlpha = p.life * 0.5;
+            ctx.fillStyle = '#80d0f0';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    function drawScoopSplash(pos) {
+        if (pos.phase > 0.2 && pos.phase < 0.4 && pos.y > WATER_LEVEL - 30) {
+            ctx.globalAlpha = 0.3;
+            ctx.fillStyle = '#80d0f0';
+            for (let i = 0; i < 3; i++) {
+                const sx = pos.x + (Math.random() - 0.5) * 30;
+                const sy = WATER_LEVEL - Math.random() * 8;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 2 + Math.random() * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    function drawIrrigatedWater() {
+        const phys = hudou.calculate();
+        const intensity = Math.min(1, phys.waterLifted / 200);
+        if (intensity > 0.05) {
+            ctx.globalAlpha = intensity * 0.4;
+            const grad = ctx.createLinearGradient(PIVOT_X - 80, BANK_TOP, PIVOT_X + 80, BANK_TOP + 30);
+            grad.addColorStop(0, '#1a4a60');
+            grad.addColorStop(1, '#2a6080');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(PIVOT_X, BANK_TOP + 20, 80 * intensity + 30, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    function drawFrame() {
+        const state = hudou.getState();
+        const pos = getHudouPos(state.simTime);
+
+        ctx.clearRect(0, 0, CW, CH);
+
+        drawSky();
+        drawMountains();
+        drawBank();
+        drawIrrigatedWater();
+        drawWater();
+
+        drawScoopSplash(pos);
+        drawHudou(pos);
+        drawParticles();
+
+        const armAngle1 = Math.sin(pos.phase * 2 * Math.PI) * 0.6 - 0.8;
+        const armAngle2 = Math.sin(pos.phase * 2 * Math.PI + Math.PI) * 0.6 - 0.8;
+
+        const leftPersonX = BANK_LEFT_X + 35;
+        const leftPersonY = BANK_TOP - 5;
+        const rightPersonX = BANK_RIGHT_X - 35;
+        const rightPersonY = BANK_TOP - 5;
+
+        drawPerson(leftPersonX, leftPersonY, 1, armAngle1, running);
+        drawPerson(rightPersonX, rightPersonY, -1, armAngle2, running);
+
+        ctx.fillStyle = '#3a2a15';
+        ctx.fillRect(PIVOT_X - 35, PIVOT_Y - 6, 70, 8);
+        ctx.fillStyle = '#4a3a20';
+        ctx.fillRect(PIVOT_X - 4, PIVOT_Y - 30, 8, 28);
+
+        ctx.font = '12px SimSun, STSong, serif';
+        ctx.fillStyle = 'rgba(200,180,140,0.5)';
+        ctx.fillText('低水位', CW * 0.45, WATER_LEVEL - 8);
+        ctx.fillText('高田', PIVOT_X - 12, BANK_TOP + 70);
+    }
+
+    let lastTime = 0;
+    function animate(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = (timestamp - lastTime) / 1000;
+        lastTime = timestamp;
+
+        if (running) {
+            const phys = hudou.update(dt, running);
+            const state = hudou.getState();
+            updateParticles(dt);
+            updateUI();
+        } else {
+            hudou.update(dt, false);
+            if (Math.floor(Date.now() / 200) !== Math.floor((Date.now() - dt * 1000) / 200)) {
+                updateUI();
+            }
+        }
+
+        drawFrame();
+        requestAnimationFrame(animate);
+    }
+
+    if (btnRefreshCurve) {
+        btnRefreshCurve.addEventListener('click', function() {
+            curveData = null;
+            loadEfficiencyCurve();
+        });
+    }
+    if (btnRefreshCompare) {
+        btnRefreshCompare.addEventListener('click', function() {
+            toolCompareData = null;
+            loadToolComparison();
+        });
+    }
+    if (btnRefreshTrend) {
+        btnRefreshTrend.addEventListener('click', function() {
+            trendData = null;
+            loadEfficiencyTrend();
+        });
+    }
+
+    sliderCap.addEventListener('change', function() {
+        if (curveData) loadEfficiencyCurve();
+        if (toolCompareData) loadToolComparison();
+    });
+    sliderFreq.addEventListener('change', function() {
+        if (curveData) loadEfficiencyCurve();
+        if (toolCompareData) loadToolComparison();
+    });
+    sliderAngle.addEventListener('change', function() {
+        if (curveData) loadEfficiencyCurve();
+        if (toolCompareData) loadToolComparison();
+    });
+
+    loadLatestParams();
+    loadSnapshots();
+    updateUI();
+    initTabs();
+    loadEfficiencyCurve();
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
